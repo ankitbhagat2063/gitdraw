@@ -18,6 +18,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
+	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 //go:embed gui
@@ -82,6 +83,11 @@ func (a *App) Generate(pointsJSON string, year, intensity int, fillBg bool, remo
 
 	if fillBg {
 		bgDates = backgroundDates(points, year)
+	}
+
+	fgDateIntensities, bgDates = limitToRange(fgDateIntensities, bgDates)
+	if len(fgDateIntensities) == 0 {
+		return "error: nothing drawn inside the selected date range"
 	}
 
 	if err := fastImportWithLevels(tmpDir, bgDates, 1, fgDateIntensities, name, email); err != nil {
@@ -376,6 +382,11 @@ func runGUI() {
 		},
 		BackgroundColour: &options.RGBA{R: 13, G: 13, B: 13, A: 1},
 		OnStartup:        app.startup,
+		OnDomReady: func(ctx context.Context) {
+			if js, err := assets.ReadFile("gui/daterange.js"); err == nil {
+				wruntime.WindowExecJS(ctx, string(js))
+			}
+		},
 		Bind: []interface{}{
 			app,
 		},
